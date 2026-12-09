@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physics Jeopardy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bitter:wght@500;700&family=Libre+Franklin:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#060d4f;--tile:#1730c9;--tile2:#1124a8;--gold:#ffc83d;--ink:#fff;--dim:#9fb0ff;--line:#030833}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#12229a 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px max(3vw,14px) 10px}
+.top h1{margin:0;font:400 clamp(28px,4vw,46px)/1.05 Anton,Impact,sans-serif;letter-spacing:.02em;color:var(--gold);text-shadow:0 3px 0 var(--line)}
+.top p{margin:2px 0 0;color:var(--dim);font-size:14px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid #3a52e8;background:#0d1b84;font-weight:600;font-size:15px}
+.btn:hover{background:#1730c9}
+</style>
+<header class="top">
+  <div>
+    <h1>Physics Jeopardy</h1>
+  </div>
+  <div class="tools">
+    <button class="btn" id="resetBoard">Reset board</button>
+    <button class="btn" id="resetScores">Reset scores</button>
+  </div>
+</header>
+
+<style>
+.wrap{padding:6px max(3vw,14px) 14px;overflow-x:auto}
+.board{display:grid;grid-template-columns:repeat(8,minmax(112px,1fr));gap:6px;background:var(--line);padding:6px;border-radius:10px;box-shadow:0 18px 40px rgba(0,0,0,.45);min-width:920px}
+.cat,.cell{background:linear-gradient(180deg,var(--tile) 0%,var(--tile2) 100%);border-radius:4px;display:flex;align-items:center;justify-content:center;text-align:center}
+.cat{min-height:84px;padding:8px 6px;font:400 clamp(15px,1.45vw,21px)/1.1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.03em;text-shadow:0 2px 0 var(--line);border-bottom:4px solid var(--line)}
+.cell{border:0;min-height:clamp(64px,11vh,108px);font:400 clamp(28px,3.4vw,50px)/1 Anton,Impact,sans-serif;color:var(--gold);text-shadow:0 3px 0 #000;transition:transform .15s,filter .15s}
+.cell:hover{transform:scale(1.04);filter:brightness(1.18)}
+.cell.used{color:transparent;text-shadow:none;background:#0b1670}
+.cell.used:hover{color:rgba(255,200,61,.35)}
+</style>
+<main class="wrap"><div class="board" id="board" aria-label="Game board"></div></main>
+
+<style>
+.teams{display:flex;flex-wrap:wrap;gap:10px;padding:4px max(3vw,14px) 28px;align-items:stretch}
+.team{flex:1 1 170px;max-width:260px;background:#0a1670;border:2px solid #2a40d8;border-radius:10px;padding:10px 12px;text-align:center}
+.team input{width:100%;background:transparent;border:0;border-bottom:1px dashed #4a5ee0;color:var(--ink);font:600 16px "Libre Franklin",sans-serif;text-align:center;padding:4px}
+.score{font:400 clamp(30px,3vw,40px)/1.1 Anton,Impact,sans-serif;color:var(--gold);margin-top:4px;white-space:nowrap}
+.score.neg{color:#ff8a8a}
+.tadj{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.tadj button{min-width:44px;min-height:36px;border-radius:6px;border:1px solid #3a52e8;background:#0d1b84;font-size:13px}
+.addteam{flex:0 0 auto;align-self:center}
+.hint{padding:0 max(3vw,14px) 24px;color:var(--dim);font-size:14px;margin:0}
+</style>
+<section class="teams" id="teams" aria-label="Team scores"></section>
+
+<style>
+.clue{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;background:radial-gradient(110% 90% at 50% 30%,#1a33d6 0%,#0c1a99 55%,#071070 100%);padding:clamp(16px,3vw,40px)}
+.clue.open{display:flex;animation:zoom .25s ease-out}
+@keyframes zoom{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.chead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;font:400 clamp(18px,2.2vw,28px)/1.1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.chead .v{color:var(--gold)}
+.cbody{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:clamp(16px,3vh,32px);padding:12px 0;overflow:auto}
+.q{margin:0;max-width:24ch;font:700 clamp(26px,4.4vw,60px)/1.2 Bitter,Georgia,serif;text-shadow:0 3px 0 rgba(0,0,0,.5);text-wrap:balance}
+.q.long{max-width:32ch;font-size:clamp(22px,3.5vw,48px)}
+.a{display:none;max-width:40ch;background:rgba(3,8,51,.55);border:2px solid var(--gold);border-radius:12px;padding:clamp(12px,2vw,24px) clamp(16px,3vw,36px)}
+.a.show{display:block;animation:zoom .2s ease-out}
+.a .lbl{color:var(--gold);font:400 18px Anton,Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.a .ans{font:700 clamp(24px,3.6vw,48px)/1.2 Bitter,Georgia,serif;margin:4px 0}
+.a .why{color:#d6dcff;font-size:clamp(16px,1.6vw,21px)}
+.cfoot{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;align-items:center}
+.big{min-height:56px;padding:10px 28px;border-radius:10px;border:0;background:var(--gold);color:#0a1470;font:400 clamp(18px,2vw,24px) Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 4px 0 #b88a10}
+.big.alt{background:#fff}
+.award{display:none;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}
+.award.show{display:flex}
+.aw{display:flex;align-items:center;gap:4px;background:rgba(3,8,51,.5);border-radius:8px;padding:4px 6px 4px 12px;font-weight:600;font-size:15px}
+.aw button{min-width:44px;min-height:40px;border-radius:6px;border:0;font-weight:700}
+.aw .plus{background:#3ad07a;color:#04220f}.aw .minus{background:#ff7d7d;color:#2b0606}
+.aw .done{outline:3px solid #fff}
+</style>
+<div class="clue" id="clue" role="dialog" aria-modal="true" aria-labelledby="qText">
+  <div class="chead"><span id="cCat"></span><span class="v" id="cVal"></span></div>
+  <div class="cbody">
+    <p class="q" id="qText"></p>
+    <div class="a" id="aBox"><div class="lbl">Answer</div><div class="ans" id="aText"></div><div class="why" id="aWhy"></div></div>
+  </div>
+  <div class="cfoot">
+    <div class="award" id="award"></div>
+    <button class="big" id="showBtn">Show answer</button>
+    <button class="big alt" id="backBtn">Back to board</button>
+  </div>
+</div>
+
+<script>
+{
+const VALUES=[100,200,300,400,500];
+const CATS=[
+ {n:"Momentum",c:[
+  ["What is the equation for momentum?","p = mv","Momentum equals mass times velocity, measured in kg·m/s."],
+  ["A 2 kg ball rolls at 3 m/s. What is its momentum?","6 kg·m/s","p = (2 kg)(3 m/s) = 6 kg·m/s"],
+  ["Which has more momentum: a 1,000 kg car at 5 m/s or a 50 kg runner at 10 m/s?","The car","Car: 5,000 kg·m/s. Runner: 500 kg·m/s."],
+  ["A 0.5 kg ball has a momentum of 10 kg·m/s. How fast is it moving?","20 m/s","v = p ÷ m = 10 ÷ 0.5 = 20 m/s"],
+  ["Two skaters start at rest. They push apart, and the 40 kg skater moves at 3 m/s. How fast does the 60 kg skater move?","2 m/s (in the opposite direction)","Total momentum stays 0: (40)(3) = 120 kg·m/s, so 120 ÷ 60 = 2 m/s the other way."]]},
+ {n:"Velocity",c:[
+  ["What makes velocity different from speed?","Velocity includes direction","Speed is how fast; velocity is how fast and which way."],
+  ["A runner covers 100 m in 20 s. What is the average speed?","5 m/s","v = d ÷ t = 100 ÷ 20 = 5 m/s"],
+  ["A car travels at a constant 25 m/s for 8 s. How far does it go?","200 m","d = vt = (25)(8) = 200 m"],
+  ["On a position–time graph, what does the slope represent?","Velocity","A steeper line means a faster object; a flat line means it is at rest."],
+  ["A student walks 30 m east, then 10 m west, in a total of 20 s. What is the average velocity?","1 m/s east","Displacement is 20 m east, so 20 ÷ 20 = 1 m/s east. (Average speed would be 40 ÷ 20 = 2 m/s.)"]]},
+ {n:"Acceleration",c:[
+  ["What is acceleration?","The rate of change of velocity","a = Δv ÷ t, measured in m/s²."],
+  ["A car goes from 0 to 20 m/s in 4 s. What is its acceleration?","5 m/s²","a = (20 − 0) ÷ 4 = 5 m/s²"],
+  ["A ball is dropped from rest. Ignoring air resistance, how fast is it falling after 3 s?","30 m/s","v = gt = (10)(3) = 30 m/s"],
+  ["A bike slows from 12 m/s to 4 m/s in 2 s. What is its acceleration?","−4 m/s²","a = (4 − 12) ÷ 2 = −4 m/s². The negative sign means it is slowing down."],
+  ["On a velocity–time graph, what does the slope show, and what does a flat horizontal line mean?","Slope = acceleration; flat line = constant velocity","A horizontal line means the velocity isn't changing, so acceleration is zero."]]},
+ {n:"Weight",c:[
+  ["What is the difference between mass and weight?","Mass is the amount of matter (kg); weight is the force of gravity on it (N)","Weight = mg"],
+  ["What is the weight of a 10 kg dog on Earth?","100 N","W = mg = (10)(10) = 100 N"],
+  ["A 70 kg astronaut travels to the Moon. What is the astronaut's mass on the Moon?","70 kg","Mass does not change with location. Only weight changes."],
+  ["An object weighs 500 N on Earth. What is its mass?","50 kg","m = W ÷ g = 500 ÷ 10 = 50 kg"],
+  ["Gravity on the Moon is 1.6 m/s². What does a 60 kg astronaut weigh there?","96 N","W = mg = (60)(1.6) = 96 N"]]},
+ {n:"Newton's 2nd Law",c:[
+  ["Write Newton's second law as an equation.","F = ma","Net force equals mass times acceleration."],
+  ["A 5 kg box accelerates at 2 m/s². What is the net force on it?","10 N","F = (5)(2) = 10 N"],
+  ["A 20 N net force acts on a 4 kg cart. What is its acceleration?","5 m/s²","a = F ÷ m = 20 ÷ 4 = 5 m/s²"],
+  ["The same force pushes two carts. Cart B has twice the mass of cart A. How do their accelerations compare?","Cart B has half the acceleration of cart A","Acceleration is inversely proportional to mass (a = F ÷ m)."],
+  ["A 1,200 kg car speeds up from 0 to 15 m/s in 6 s. What net force acts on it?","3,000 N","a = 15 ÷ 6 = 2.5 m/s², so F = (1,200)(2.5) = 3,000 N"]]},
+ {n:"Vector or Scalar",c:[
+  ["Speed: vector or scalar?","Scalar","It has magnitude only."],
+  ["Velocity: vector or scalar?","Vector","It has magnitude and direction."],
+  ["Mass: vector or scalar?","Scalar","Mass has no direction."],
+  ["Weight: vector or scalar?","Vector","Weight is a force, and it points down toward Earth's center."],
+  ["Classify each: distance, displacement, time, acceleration.","Scalar, vector, scalar, vector","Displacement and acceleration both have a direction."]]},
+ {n:"Law of Gravity",c:[
+  ["The gravitational force between two objects depends on which two things?","Their masses and the distance between them","F = G·m₁m₂ ÷ d²"],
+  ["If the mass of one object doubles, what happens to the gravitational force?","It doubles","Force is directly proportional to each mass."],
+  ["If the distance between two objects doubles, what happens to the gravitational force?","It becomes ¼ as strong","Inverse square: 1 ÷ 2² = ¼"],
+  ["Earth pulls on the Moon with force F. How strong is the Moon's pull on Earth?","Exactly F (equal and opposite)","Newton's third law: the forces form an equal and opposite pair."],
+  ["Both masses double AND the distance between them doubles. What happens to the force?","It stays the same","(2 × 2) ÷ 2² = 4 ÷ 4 = 1"]]},
+ {n:"Net Force",c:[
+  ["What is the net force on an object moving at a constant velocity?","Zero","Balanced forces mean no acceleration."],
+  ["A box is pushed with 10 N to the right and 4 N to the left. What is the net force?","6 N to the right","10 − 4 = 6 N, in the direction of the bigger force."],
+  ["Two students push a box east, one with 30 N and one with 20 N. What is the net force?","50 N east","Forces in the same direction add."],
+  ["A 15 N book rests on a table. What is the normal force, and what is the net force?","Normal force = 15 N up; net force = 0 N","The table pushes up exactly as hard as gravity pulls down."],
+  ["A 2 kg box is pulled right with 20 N while friction pulls left with 6 N. What is its acceleration?","7 m/s² to the right","Net force = 20 − 6 = 14 N, so a = 14 ÷ 2 = 7 m/s²"]]}
+];
+
+const KEY="physJeopardy.v1";
+let st={used:{},teams:[{n:"Team 1",s:0},{n:"Team 2",s:0},{n:"Team 3",s:0}]};
+try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.teams)st=Object.assign(st,o)}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+
+const board=$("board");
+function drawBoard(){
+  let h=CATS.map(c=>`<div class="cat">${c.n}</div>`).join("");
+  VALUES.forEach((v,r)=>{CATS.forEach((c,ci)=>{
+    const k=ci+"-"+r,u=st.used[k];
+    h+=`<button class="cell${u?" used":""}" data-k="${k}" aria-label="${c.n} for ${v}${u?", already played":""}">${v}</button>`;
+  })});
+  board.innerHTML=h;
+}
+
+const teamsEl=$("teams");
+function drawTeams(){
+  teamsEl.innerHTML=st.teams.map((t,i)=>`<div class="team">
+    <input value="${esc(t.n)}" data-i="${i}" aria-label="Team name">
+    <div class="score${t.s<0?" neg":""}">${t.s.toLocaleString()}</div>
+    <div class="tadj"><button data-adj="-100" data-i="${i}">−100</button><button data-adj="100" data-i="${i}">+100</button>${st.teams.length>1?`<button data-rm="${i}" aria-label="Remove team">✕</button>`:""}</div>
+  </div>`).join("")+(st.teams.length<8?`<button class="btn addteam" id="addTeam">+ Add team</button>`:"");
+}
+teamsEl.addEventListener("input",e=>{const i=e.target.dataset.i;if(e.target.tagName==="INPUT"){st.teams[i].n=e.target.value;save()}});
+teamsEl.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="addTeam"){st.teams.push({n:"Team "+(st.teams.length+1),s:0})}
+  else if(b.dataset.rm!==undefined){st.teams.splice(+b.dataset.rm,1)}
+  else if(b.dataset.adj){st.teams[b.dataset.i].s+=+b.dataset.adj}
+  else return;
+  save();drawTeams();
+});
+
+const clue=$("clue"),aBox=$("aBox"),showBtn=$("showBtn"),award=$("award");
+let cur=null,lastFocus=null;
+function openClue(k){
+  const [ci,r]=k.split("-").map(Number),c=CATS[ci],item=c.c[r];
+  cur={k,v:VALUES[r],got:{}};
+  $("cCat").textContent=c.n;$("cVal").textContent=VALUES[r];
+  const q=$("qText");q.textContent=item[0];q.classList.toggle("long",item[0].length>90);
+  $("aText").textContent=item[1];$("aWhy").textContent=item[2];
+  aBox.classList.remove("show");award.classList.remove("show");showBtn.style.display="";
+  st.used[k]=true;save();
+  lastFocus=document.activeElement;
+  clue.classList.add("open");showBtn.focus();
+}
+function showAnswer(){
+  if(!cur)return;
+  aBox.classList.add("show");showBtn.style.display="none";
+  award.innerHTML=st.teams.map((t,i)=>`<div class="aw">${esc(t.n)}<button class="plus" data-g="${i}" data-s="1" aria-label="Give ${esc(t.n)} ${cur.v}">+${cur.v}</button><button class="minus" data-g="${i}" data-s="-1" aria-label="Take ${cur.v} from ${esc(t.n)}">−${cur.v}</button></div>`).join("");
+  award.classList.add("show");$("backBtn").focus();
+}
+award.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||!cur)return;
+  const i=+b.dataset.g,s=+b.dataset.s,prev=cur.got[i]||0;
+  const next=prev===s?0:s;
+  st.teams[i].s+=(next-prev)*cur.v;cur.got[i]=next;save();drawTeams();
+  b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("done",+x.dataset.s===next));
+});
+function closeClue(){
+  clue.classList.remove("open");cur=null;drawBoard();
+  const back=lastFocus&&lastFocus.dataset?board.querySelector(`[data-k="${lastFocus.dataset.k}"]`):null;
+  if(back)back.focus();
+}
+board.addEventListener("click",e=>{const b=e.target.closest(".cell");if(b)openClue(b.dataset.k)});
+showBtn.addEventListener("click",showAnswer);
+$("backBtn").addEventListener("click",closeClue);
+document.addEventListener("keydown",e=>{
+  if(!clue.classList.contains("open"))return;
+  if(e.key==="Escape"){e.preventDefault();closeClue()}
+  else if((e.key===" "||e.key==="Enter")&&!aBox.classList.contains("show")){e.preventDefault();showAnswer()}
+});
+$("resetBoard").addEventListener("click",()=>{st.used={};save();drawBoard()});
+$("resetScores").addEventListener("click",()=>{st.teams.forEach(t=>t.s=0);save();drawTeams()});
+
+drawBoard();drawTeams();
+}
+</script>
+</body>
+</html>
